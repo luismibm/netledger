@@ -22,9 +22,10 @@ class AccountController extends Controller
             'banks' => Bank::query()->withCount('accounts')->orderBy('name')->get(),
             'accounts' => $request->user()->accounts()
                 ->with('bank:id,name')
-                ->withSum('transactions as balance', 'amount')
+                ->withSum('transactions as transactions_total', 'amount')
                 ->orderBy('name')
-                ->get(),
+                ->get()
+                ->each(fn (Account $account) => $account->append('balance')->makeHidden('transactions_total')),
             'defaultAccountId' => $request->user()->default_account_id,
             'can' => [
                 'manageBanks' => Gate::allows('manage-banks'),

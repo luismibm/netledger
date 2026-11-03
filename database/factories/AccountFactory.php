@@ -18,6 +18,7 @@ class AccountFactory extends Factory
             'name' => fake()->words(2, true),
             'currency' => 'EUR',
             'iban' => null,
+            'opening_balance' => 0,
         ];
     }
 }

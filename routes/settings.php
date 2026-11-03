@@ -1,5 +1,6 @@
 <?php
 
+use App\Http\Controllers\Settings\BalanceController;
 use App\Http\Controllers\Settings\ProfileController;
 use App\Http\Controllers\Settings\SecurityController;
 use Illuminate\Auth\Middleware\RequirePassword;
@@ -24,6 +25,9 @@ Route::middleware(['auth', 'verified'])->group(function () {
         ->name('user-password.update');
 
     Route::inertia('settings/appearance', 'settings/appearance')->name('appearance.edit');
+
+    Route::get('settings/balances', [BalanceController::class, 'edit'])->name('balances.edit');
+    Route::put('settings/balances', [BalanceController::class, 'update'])->name('balances.update');
 });
 
 Route::get('.well-known/passkey-endpoints', function () {

@@ -4,13 +4,14 @@ namespace App\Models;
 
 use Database\Factories\AccountFactory;
 use Illuminate\Database\Eloquent\Attributes\Fillable;
+use Illuminate\Database\Eloquent\Casts\Attribute;
 use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
 use Illuminate\Database\Eloquent\Relations\HasMany;
 
-#[Fillable(['user_id', 'bank_id', 'name', 'currency', 'iban'])]
+#[Fillable(['user_id', 'bank_id', 'name', 'currency', 'iban', 'opening_balance'])]
 class Account extends Model
 {
     /** @use HasFactory<AccountFactory> */
@@ -20,8 +21,20 @@ class Account extends Model
     protected function casts(): array
     {
         return [
-            'balance' => 'integer',
+            'opening_balance' => 'integer',
+            'transactions_total' => 'integer',
         ];
+    }
+
+    /**
+     * Opening balance plus every transaction. Needs the `transactions_total`
+     * sum to be loaded, see `AccountController::index()`.
+     *
+     * @return Attribute<int, never>
+     */
+    protected function balance(): Attribute
+    {
+        return Attribute::get(fn (): int => $this->opening_balance + ($this->getAttribute('transactions_total') ?? 0));
     }
 
     /** @return BelongsTo<User, $this> */
