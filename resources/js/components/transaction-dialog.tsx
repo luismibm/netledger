@@ -24,36 +24,56 @@ import {
 } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { today } from '@/lib/format';
-import type { AccountOption } from '@/types';
+import type { AccountOption, Transaction } from '@/types';
 
 type Kind = 'expense' | 'income';
 
-export default function NewTransactionDialog({
-    accounts,
-    children,
-}: {
-    accounts: AccountOption[];
+type Props = {
     children: ReactNode;
-}) {
+} & (
+    | { accounts: AccountOption[]; transaction?: undefined }
+    | { accounts?: undefined; transaction: Transaction }
+);
+
+export default function TransactionDialog({
+    accounts,
+    transaction,
+    children,
+}: Props) {
+    const initialKind: Kind =
+        transaction && transaction.amount > 0 ? 'income' : 'expense';
+
     const [open, setOpen] = useState(false);
-    const [kind, setKind] = useState<Kind>('expense');
+    const [kind, setKind] = useState<Kind>(initialKind);
+
+    // The dialog outlives its content, so reset the toggle every time it opens.
+    const handleOpenChange = (next: boolean) => {
+        setOpen(next);
+
+        if (next) {
+            setKind(initialKind);
+        }
+    };
 
     return (
-        <Dialog open={open} onOpenChange={setOpen}>
+        <Dialog open={open} onOpenChange={handleOpenChange}>
             <DialogTrigger asChild>{children}</DialogTrigger>
             <DialogContent>
-                <DialogTitle>New transaction</DialogTitle>
+                <DialogTitle>
+                    {transaction ? 'Edit transaction' : 'New transaction'}
+                </DialogTitle>
                 <DialogDescription>
-                    Register money going in or out of one of your accounts.
+                    {transaction
+                        ? 'The account cannot be changed. Delete the transaction and register it again to move it.'
+                        : 'Register money going in or out of one of your accounts.'}
                 </DialogDescription>
 
                 <Form
-                    {...TransactionController.store.form()}
+                    {...(transaction
+                        ? TransactionController.update.form(transaction)
+                        : TransactionController.store.form())}
                     options={{ preserveScroll: true }}
-                    onSuccess={() => {
-                        setOpen(false);
-                        setKind('expense');
-                    }}
+                    onSuccess={() => setOpen(false)}
                     className="space-y-6"
                 >
                     {({ processing, errors }) => (
@@ -90,34 +110,42 @@ export default function NewTransactionDialog({
                                 <Label htmlFor="transaction-account">
                                     Account
                                 </Label>
-                                <Select
-                                    name="account_id"
-                                    defaultValue={
-                                        accounts.length === 1
-                                            ? accounts[0].id
-                                            : undefined
-                                    }
-                                    required
-                                >
-                                    <SelectTrigger
+                                {transaction ? (
+                                    <Input
                                         id="transaction-account"
-                                        className="w-full"
+                                        value={transaction.account.name}
+                                        disabled
+                                    />
+                                ) : (
+                                    <Select
+                                        name="account_id"
+                                        defaultValue={
+                                            accounts.length === 1
+                                                ? accounts[0].id
+                                                : undefined
+                                        }
+                                        required
                                     >
-                                        <SelectValue placeholder="Select an account" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {accounts.map((account) => (
-                                            <SelectItem
-                                                key={account.id}
-                                                value={account.id}
-                                            >
-                                                {account.name} ·{' '}
-                                                {account.bank.name} (
-                                                {account.currency})
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
+                                        <SelectTrigger
+                                            id="transaction-account"
+                                            className="w-full"
+                                        >
+                                            <SelectValue placeholder="Select an account" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {accounts.map((account) => (
+                                                <SelectItem
+                                                    key={account.id}
+                                                    value={account.id}
+                                                >
+                                                    {account.name} ·{' '}
+                                                    {account.bank.name} (
+                                                    {account.currency})
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                )}
                                 <InputError message={errors.account_id} />
                             </div>
 
@@ -133,6 +161,15 @@ export default function NewTransactionDialog({
                                         inputMode="decimal"
                                         step="0.01"
                                         min="0.01"
+                                        defaultValue={
+                                            transaction
+                                                ? (
+                                                      Math.abs(
+                                                          transaction.amount,
+                                                      ) / 100
+                                                  ).toFixed(2)
+                                                : undefined
+                                        }
                                         required
                                         placeholder="0.00"
                                     />
@@ -147,7 +184,9 @@ export default function NewTransactionDialog({
                                         id="transaction-date"
                                         name="date"
                                         type="date"
-                                        defaultValue={today()}
+                                        defaultValue={
+                                            transaction?.date ?? today()
+                                        }
                                         required
                                     />
                                     <InputError message={errors.date} />
@@ -161,6 +200,7 @@ export default function NewTransactionDialog({
                                 <Input
                                     id="transaction-description"
                                     name="description"
+                                    defaultValue={transaction?.description}
                                     required
                                     placeholder="Weekly groceries"
                                 />
@@ -174,7 +214,9 @@ export default function NewTransactionDialog({
                                     </Button>
                                 </DialogClose>
 
-                                <Button disabled={processing}>Register</Button>
+                                <Button disabled={processing}>
+                                    {transaction ? 'Save' : 'Register'}
+                                </Button>
                             </DialogFooter>
                         </>
                     )}

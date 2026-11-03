@@ -106,4 +106,87 @@ class TransactionTest extends TestCase
                 ->assertSessionHasErrors('amount');
         }
     }
+
+    public function test_a_user_can_update_a_transaction_and_flip_its_sign()
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->for($user)->create();
+        $transaction = Transaction::factory()->for($account)->create(['amount' => -1999]);
+
+        $this->actingAs($user)
+            ->put(route('transactions.update', $transaction), [
+                'kind' => 'income',
+                'amount' => '25.50',
+                'date' => '2026-10-31',
+                'description' => 'Refund',
+            ])
+            ->assertRedirect();
+
+        $transaction->refresh();
+        $this->assertSame(2550, $transaction->amount);
+        $this->assertSame('Refund', $transaction->description);
+        $this->assertSame('2026-10-31', $transaction->date->toDateString());
+    }
+
+    public function test_the_account_cannot_be_changed_when_updating()
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->for($user)->create();
+        $other = Account::factory()->for($user)->create();
+        $transaction = Transaction::factory()->for($account)->create();
+
+        $this->actingAs($user)->put(route('transactions.update', $transaction), [
+            'account_id' => $other->id,
+            'kind' => 'expense',
+            'amount' => '5',
+            'date' => '2026-11-02',
+            'description' => 'Same account',
+        ]);
+
+        $this->assertTrue($transaction->fresh()->account->is($account));
+    }
+
+    public function test_an_update_is_validated_like_a_registration()
+    {
+        $user = User::factory()->create();
+        $transaction = Transaction::factory()->for(Account::factory()->for($user)->create())->create();
+
+        $this->actingAs($user)
+            ->put(route('transactions.update', $transaction), [
+                'kind' => 'expense',
+                'amount' => '-5',
+                'date' => '2026-11-02',
+                'description' => '',
+            ])
+            ->assertSessionHasErrors(['amount', 'description']);
+    }
+
+    public function test_a_user_can_delete_a_transaction()
+    {
+        $user = User::factory()->create();
+        $transaction = Transaction::factory()->for(Account::factory()->for($user)->create())->create();
+
+        $this->actingAs($user)->delete(route('transactions.destroy', $transaction))->assertRedirect();
+
+        $this->assertModelMissing($transaction);
+    }
+
+    public function test_a_user_cannot_update_or_delete_another_users_transaction()
+    {
+        $user = User::factory()->create();
+        $foreign = Transaction::factory()->create(['description' => 'Original']);
+
+        $this->actingAs($user)
+            ->put(route('transactions.update', $foreign), [
+                'kind' => 'income',
+                'amount' => '1',
+                'date' => '2026-11-02',
+                'description' => 'Hijacked',
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($user)->delete(route('transactions.destroy', $foreign))->assertForbidden();
+
+        $this->assertSame('Original', $foreign->fresh()->description);
+    }
 }

@@ -1,7 +1,9 @@
 import { Head, Link } from '@inertiajs/react';
-import { Plus } from 'lucide-react';
+import { Pencil, Plus, Trash2 } from 'lucide-react';
+import TransactionController from '@/actions/App/Http/Controllers/TransactionController';
+import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
 import Heading from '@/components/heading';
-import NewTransactionDialog from '@/components/new-transaction-dialog';
+import TransactionDialog from '@/components/transaction-dialog';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -36,12 +38,12 @@ export default function Transactions({
                     />
 
                     {accounts.length > 0 && (
-                        <NewTransactionDialog accounts={accounts}>
+                        <TransactionDialog accounts={accounts}>
                             <Button data-test="new-transaction-button">
                                 <Plus />
                                 New transaction
                             </Button>
-                        </NewTransactionDialog>
+                        </TransactionDialog>
                     )}
                 </div>
 
@@ -76,6 +78,7 @@ export default function Transactions({
                                         <TableHead className="text-right">
                                             Amount
                                         </TableHead>
+                                        <TableHead className="w-24" />
                                     </TableRow>
                                 </TableHeader>
                                 <TableBody>
@@ -103,6 +106,39 @@ export default function Transactions({
                                                     transaction.account
                                                         .currency,
                                                 )}
+                                            </TableCell>
+                                            <TableCell>
+                                                <div className="flex justify-end gap-1">
+                                                    <TransactionDialog
+                                                        transaction={
+                                                            transaction
+                                                        }
+                                                    >
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label={`Edit ${transaction.description}`}
+                                                        >
+                                                            <Pencil />
+                                                        </Button>
+                                                    </TransactionDialog>
+
+                                                    <ConfirmDeleteDialog
+                                                        title={`Delete ${transaction.description}?`}
+                                                        description="This cannot be undone and the account balance will change."
+                                                        action={TransactionController.destroy.form(
+                                                            transaction,
+                                                        )}
+                                                    >
+                                                        <Button
+                                                            variant="ghost"
+                                                            size="icon"
+                                                            aria-label={`Delete ${transaction.description}`}
+                                                        >
+                                                            <Trash2 />
+                                                        </Button>
+                                                    </ConfirmDeleteDialog>
+                                                </div>
                                             </TableCell>
                                         </TableRow>
                                     ))}
