@@ -16,6 +16,7 @@ class DatabaseSeeder extends Seeder
             'name' => 'Luis Miguel',
             'email' => 'luismiguel@overcaffeinated.dev',
             'password' => bcrypt('test'),
+            'is_admin' => true,
         ]);
     }
 }
