@@ -1,0 +1,108 @@
+<?php
+
+namespace Tests\Feature;
+
+use App\Models\Account;
+use App\Models\Bank;
+use App\Models\Transaction;
+use App\Models\User;
+use Illuminate\Foundation\Testing\RefreshDatabase;
+use Inertia\Testing\AssertableInertia as Assert;
+use Tests\TestCase;
+
+class AccountTest extends TestCase
+{
+    use RefreshDatabase;
+
+    public function test_the_index_lists_the_users_accounts_with_their_balance()
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->for($user)->create();
+        Transaction::factory()->for($account)->create(['amount' => 1000]);
+        Transaction::factory()->for($account)->create(['amount' => -250]);
+        Account::factory()->create();
+
+        $this->actingAs($user)
+            ->get(route('accounts.index'))
+            ->assertInertia(fn (Assert $page) => $page
+                ->component('accounts/index')
+                ->has('accounts', 1)
+                ->where('accounts.0.balance', 750)
+                ->where('can.manageBanks', false));
+    }
+
+    public function test_a_user_can_create_an_account_on_an_existing_bank()
+    {
+        $user = User::factory()->create();
+        $bank = Bank::factory()->create();
+
+        $this->actingAs($user)
+            ->post(route('accounts.store'), [
+                'name' => 'Nómina',
+                'bank_id' => $bank->id,
+                'currency' => 'eur',
+                'iban' => null,
+            ])
+            ->assertRedirect(route('accounts.index'));
+
+        $account = $user->accounts()->sole();
+        $this->assertSame('EUR', $account->currency);
+        $this->assertTrue($account->bank->is($bank));
+    }
+
+    public function test_an_account_needs_an_existing_bank()
+    {
+        $this->actingAs(User::factory()->create())
+            ->post(route('accounts.store'), [
+                'name' => 'Ghost',
+                'bank_id' => '01a19dc8-f130-727c-9e77-ea0289733042',
+                'currency' => 'EUR',
+            ])
+            ->assertSessionHasErrors('bank_id');
+    }
+
+    public function test_the_currency_cannot_be_changed_after_creation()
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->for($user)->create(['currency' => 'EUR']);
+
+        $this->actingAs($user)->put(route('accounts.update', $account), [
+            'name' => 'Renamed',
+            'bank_id' => $account->bank_id,
+            'currency' => 'USD',
+        ]);
+
+        $account->refresh();
+        $this->assertSame('Renamed', $account->name);
+        $this->assertSame('EUR', $account->currency);
+    }
+
+    public function test_a_user_cannot_update_or_delete_another_users_account()
+    {
+        $user = User::factory()->create();
+        $foreign = Account::factory()->create();
+
+        $this->actingAs($user)
+            ->put(route('accounts.update', $foreign), [
+                'name' => 'Mine now',
+                'bank_id' => $foreign->bank_id,
+            ])
+            ->assertForbidden();
+
+        $this->actingAs($user)->delete(route('accounts.destroy', $foreign))->assertForbidden();
+
+        $this->assertModelExists($foreign);
+    }
+
+    public function test_deleting_an_account_deletes_its_transactions()
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->for($user)->create();
+        Transaction::factory()->for($account)->create();
+
+        $this->actingAs($user)->delete(route('accounts.destroy', $account))->assertRedirect(route('accounts.index'));
+
+        $this->assertModelMissing($account);
+        $this->assertDatabaseCount('transactions', 0);
+    }
+}
