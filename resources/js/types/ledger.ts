@@ -36,3 +36,10 @@ export type Paginated<T> = {
     prev_page_url: string | null;
     next_page_url: string | null;
 };
+
+export type DashboardSummary = {
+    currency: string;
+    balance: number;
+    income: number;
+    expenses: number;
+};
