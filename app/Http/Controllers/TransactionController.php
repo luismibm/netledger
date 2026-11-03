@@ -29,6 +29,7 @@ class TransactionController extends Controller
                 ->with('bank:id,name')
                 ->orderBy('name')
                 ->get(['id', 'bank_id', 'name', 'currency']),
+            'defaultAccountId' => $user->default_account_id,
         ]);
     }
 

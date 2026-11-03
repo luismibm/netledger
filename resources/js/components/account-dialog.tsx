@@ -22,6 +22,7 @@ import {
     SelectTrigger,
     SelectValue,
 } from '@/components/ui/select';
+import { Switch } from '@/components/ui/switch';
 import type { Account, Bank } from '@/types';
 
 const currencies = ['EUR', 'USD', 'GBP'];
@@ -29,10 +30,12 @@ const currencies = ['EUR', 'USD', 'GBP'];
 export default function AccountDialog({
     account,
     banks,
+    isDefault = false,
     children,
 }: {
     account?: Account;
     banks: Bank[];
+    isDefault?: boolean;
     children: ReactNode;
 }) {
     const [open, setOpen] = useState(false);
@@ -143,6 +146,20 @@ export default function AccountDialog({
                                 />
                                 <InputError message={errors.iban} />
                             </div>
+
+                            {account && (
+                                <div className="flex items-center justify-between gap-4 rounded-lg border p-3">
+                                    <Label htmlFor="account-default">
+                                        Preselect when registering a transaction
+                                    </Label>
+                                    <Switch
+                                        id="account-default"
+                                        name="is_default"
+                                        value="1"
+                                        defaultChecked={isDefault}
+                                    />
+                                </div>
+                            )}
 
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>

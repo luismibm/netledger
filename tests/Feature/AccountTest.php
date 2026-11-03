@@ -105,4 +105,110 @@ class AccountTest extends TestCase
         $this->assertModelMissing($account);
         $this->assertDatabaseCount('transactions', 0);
     }
+
+    public function test_the_first_account_becomes_the_default_but_later_ones_do_not()
+    {
+        $user = User::factory()->create();
+        $bank = Bank::factory()->create();
+        $payload = ['bank_id' => $bank->id, 'currency' => 'EUR'];
+
+        $this->actingAs($user)->post(route('accounts.store'), ['name' => 'First', ...$payload]);
+        $this->actingAs($user)->post(route('accounts.store'), ['name' => 'Second', ...$payload]);
+
+        $first = $user->accounts()->where('name', 'First')->sole();
+        $this->assertSame($first->id, $user->fresh()->default_account_id);
+    }
+
+    public function test_a_user_can_make_an_account_the_default_when_editing_it()
+    {
+        $user = User::factory()->create();
+        $first = Account::factory()->for($user)->create();
+        $second = Account::factory()->for($user)->create();
+        $user->forceFill(['default_account_id' => $first->id])->save();
+
+        $this->actingAs($user)
+            ->put(route('accounts.update', $second), [
+                'name' => $second->name,
+                'bank_id' => $second->bank_id,
+                'is_default' => '1',
+            ])
+            ->assertRedirect(route('accounts.index'));
+
+        $this->assertSame($second->id, $user->fresh()->default_account_id);
+    }
+
+    public function test_turning_the_toggle_off_clears_the_default_only_for_that_account()
+    {
+        $user = User::factory()->create();
+        $first = Account::factory()->for($user)->create();
+        $second = Account::factory()->for($user)->create();
+        $user->forceFill(['default_account_id' => $first->id])->save();
+
+        $this->actingAs($user)->put(route('accounts.update', $second), [
+            'name' => $second->name,
+            'bank_id' => $second->bank_id,
+        ]);
+        $this->assertSame($first->id, $user->fresh()->default_account_id);
+
+        $this->actingAs($user)->put(route('accounts.update', $first), [
+            'name' => $first->name,
+            'bank_id' => $first->bank_id,
+        ]);
+        $this->assertNull($user->fresh()->default_account_id);
+    }
+
+    public function test_a_user_cannot_set_another_users_account_as_default()
+    {
+        $user = User::factory()->create();
+        $foreign = Account::factory()->create();
+
+        $this->actingAs($user)
+            ->put(route('accounts.update', $foreign), [
+                'name' => $foreign->name,
+                'bank_id' => $foreign->bank_id,
+                'is_default' => '1',
+            ])
+            ->assertForbidden();
+
+        $this->assertNull($user->fresh()->default_account_id);
+    }
+
+    public function test_the_default_account_is_exposed_to_the_pages()
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->for($user)->create();
+        $user->forceFill(['default_account_id' => $account->id])->save();
+
+        $this->actingAs($user)
+            ->get(route('accounts.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('defaultAccountId', $account->id));
+
+        $this->actingAs($user)
+            ->get(route('transactions.index'))
+            ->assertInertia(fn (Assert $page) => $page->where('defaultAccountId', $account->id));
+    }
+
+    public function test_deleting_the_default_account_clears_the_default()
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->for($user)->create();
+        $user->forceFill(['default_account_id' => $account->id])->save();
+
+        $this->actingAs($user)->delete(route('accounts.destroy', $account));
+
+        $this->assertNull($user->fresh()->default_account_id);
+    }
+
+    public function test_a_user_with_a_default_account_can_still_be_deleted()
+    {
+        $user = User::factory()->create();
+        $account = Account::factory()->for($user)->create();
+        Transaction::factory()->for($account)->create();
+        $user->forceFill(['default_account_id' => $account->id])->save();
+
+        $user->delete();
+
+        $this->assertModelMissing($user);
+        $this->assertModelMissing($account);
+    }
 }

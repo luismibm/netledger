@@ -22,9 +22,11 @@ import type { AccountOption, Paginated, Transaction } from '@/types';
 export default function Transactions({
     transactions,
     accounts,
+    defaultAccountId,
 }: {
     transactions: Paginated<Transaction>;
     accounts: AccountOption[];
+    defaultAccountId: string | null;
 }) {
     return (
         <>
@@ -38,7 +40,10 @@ export default function Transactions({
                     />
 
                     {accounts.length > 0 && (
-                        <TransactionDialog accounts={accounts}>
+                        <TransactionDialog
+                            accounts={accounts}
+                            defaultAccountId={defaultAccountId}
+                        >
                             <Button data-test="new-transaction-button">
                                 <Plus />
                                 New transaction

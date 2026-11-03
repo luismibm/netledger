@@ -6,6 +6,7 @@ import AccountDialog from '@/components/account-dialog';
 import BankDialog from '@/components/bank-dialog';
 import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
 import Heading from '@/components/heading';
+import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -23,10 +24,12 @@ import type { Account, Bank } from '@/types';
 export default function Accounts({
     banks,
     accounts,
+    defaultAccountId,
     can,
 }: {
     banks: Bank[];
     accounts: Account[];
+    defaultAccountId: string | null;
     can: { manageBanks: boolean };
 }) {
     return (
@@ -88,7 +91,15 @@ export default function Accounts({
                                     {accounts.map((account) => (
                                         <TableRow key={account.id}>
                                             <TableCell className="font-medium">
-                                                {account.name}
+                                                <span className="flex items-center gap-2">
+                                                    {account.name}
+                                                    {account.id ===
+                                                        defaultAccountId && (
+                                                        <Badge variant="secondary">
+                                                            Default
+                                                        </Badge>
+                                                    )}
+                                                </span>
                                             </TableCell>
                                             <TableCell className="text-muted-foreground">
                                                 {account.bank.name}
@@ -114,6 +125,10 @@ export default function Accounts({
                                                     <AccountDialog
                                                         account={account}
                                                         banks={banks}
+                                                        isDefault={
+                                                            account.id ===
+                                                            defaultAccountId
+                                                        }
                                                     >
                                                         <Button
                                                             variant="ghost"

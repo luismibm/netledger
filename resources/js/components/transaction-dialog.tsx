@@ -31,12 +31,21 @@ type Kind = 'expense' | 'income';
 type Props = {
     children: ReactNode;
 } & (
-    | { accounts: AccountOption[]; transaction?: undefined }
-    | { accounts?: undefined; transaction: Transaction }
+    | {
+          accounts: AccountOption[];
+          defaultAccountId?: string | null;
+          transaction?: undefined;
+      }
+    | {
+          accounts?: undefined;
+          defaultAccountId?: undefined;
+          transaction: Transaction;
+      }
 );
 
 export default function TransactionDialog({
     accounts,
+    defaultAccountId,
     transaction,
     children,
 }: Props) {
@@ -120,9 +129,14 @@ export default function TransactionDialog({
                                     <Select
                                         name="account_id"
                                         defaultValue={
-                                            accounts.length === 1
+                                            accounts.find(
+                                                (account) =>
+                                                    account.id ===
+                                                    defaultAccountId,
+                                            )?.id ??
+                                            (accounts.length === 1
                                                 ? accounts[0].id
-                                                : undefined
+                                                : undefined)
                                         }
                                         required
                                     >

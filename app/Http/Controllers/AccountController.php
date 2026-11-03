@@ -25,6 +25,7 @@ class AccountController extends Controller
                 ->withSum('transactions as balance', 'amount')
                 ->orderBy('name')
                 ->get(),
+            'defaultAccountId' => $request->user()->default_account_id,
             'can' => [
                 'manageBanks' => Gate::allows('manage-banks'),
             ],
@@ -43,10 +44,16 @@ class AccountController extends Controller
             'iban' => ['nullable', 'alphanum', 'max:34'],
         ]);
 
-        $request->user()->accounts()->create([
+        $user = $request->user();
+
+        $account = $user->accounts()->create([
             ...$validated,
             'currency' => strtoupper($validated['currency']),
         ]);
+
+        if ($user->default_account_id === null) {
+            $user->forceFill(['default_account_id' => $account->id])->save();
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Account created.')]);
 
@@ -58,13 +65,21 @@ class AccountController extends Controller
      */
     public function update(Request $request, Account $account): RedirectResponse
     {
-        abort_unless($account->user_id === $request->user()->id, 403);
+        $user = $request->user();
+
+        abort_unless($account->user_id === $user->id, 403);
 
         $account->update($request->validate([
             'name' => ['required', 'string', 'max:255'],
             'bank_id' => ['required', Rule::exists(Bank::class, 'id')],
             'iban' => ['nullable', 'alphanum', 'max:34'],
         ]));
+
+        if ($request->boolean('is_default')) {
+            $user->forceFill(['default_account_id' => $account->id])->save();
+        } elseif ($user->default_account_id === $account->id) {
+            $user->forceFill(['default_account_id' => null])->save();
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Account updated.')]);
 
