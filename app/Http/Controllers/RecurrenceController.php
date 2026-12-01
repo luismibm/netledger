@@ -5,12 +5,14 @@ namespace App\Http\Controllers;
 use App\Enums\Cadence;
 use App\Enums\RecurrenceKind;
 use App\Ledger\Transfer;
+use App\Models\Category;
 use App\Models\Recurrence;
 use App\Models\Transaction;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Illuminate\Validation\ValidationException;
@@ -89,6 +91,7 @@ class RecurrenceController extends Controller
                 'user_id' => $recurrence->user_id,
                 'account_id' => $recurrence->account_id,
                 'recurrence_id' => $recurrence->id,
+                'category_id' => $recurrence->category_id,
                 'due_on' => $dueOn->toDateString(),
                 'date' => $validated['date'] ?? $dueOn->toDateString(),
                 'amount' => $recurrence->kind->signed($amount),
@@ -161,11 +164,13 @@ class RecurrenceController extends Controller
             'cadence' => ['required', Rule::enum(Cadence::class)],
             'starts_on' => ['required', 'date_format:Y-m-d'],
             'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
+            'category' => ['nullable', 'string', 'max:64'],
         ]);
 
         return [
-            ...$validated,
+            ...Arr::except($validated, 'category'),
             'amount' => Money::cents($validated['amount']),
+            'category_id' => $validated['kind'] === RecurrenceKind::Transfer->value ? null : Category::named($request->user(), $validated['category'] ?? null)?->id,
             'to_account_id' => $validated['kind'] === RecurrenceKind::Transfer->value ? $validated['to_account_id'] : null,
         ];
     }

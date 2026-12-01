@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { CategoryField } from '@/components/category-field';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import RecurrenceController from '@/actions/App/Http/Controllers/RecurrenceController';
@@ -29,6 +30,7 @@ import type {
     Cadence,
     Recurrence,
     RecurrenceKind,
+    Category,
 } from '@/types';
 
 export const KIND_LABELS: Record<RecurrenceKind, string> = {
@@ -54,8 +56,10 @@ export default function RecurrenceDialog({
     accounts,
     defaultAccountId,
     defaultKind = 'subscription',
+    categories = [],
     children,
 }: {
+    categories?: Category[];
     recurrence?: Recurrence;
     accounts: AccountOption[];
     defaultAccountId?: string | null;
@@ -128,6 +132,14 @@ export default function RecurrenceDialog({
                                 />
                                 <InputError message={errors.description} />
                             </div>
+
+                            {kind !== 'transfer' && (
+                                <CategoryField
+                                    categories={categories}
+                                    defaultValue={recurrence?.category?.name}
+                                    error={errors.category}
+                                />
+                            )}
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="grid gap-2">

@@ -26,6 +26,7 @@ export type Transaction = {
     recurrence_id?: string | null;
     /** Shared by both legs of a transfer between the user's own accounts. */
     transfer_id?: string | null;
+    category?: Category | null;
     account: Pick<Account, 'id' | 'name' | 'currency'>;
     amount: number;
     date: string;
@@ -130,6 +131,7 @@ export type Recurrence = {
     account: Pick<Account, 'id' | 'name' | 'currency'>;
     /** Destination of a transfer. */
     to_account_id: string | null;
+    category: Category | null;
     to_account: Pick<Account, 'id' | 'name' | 'currency'> | null;
     kind: RecurrenceKind;
     description: string;
@@ -167,4 +169,20 @@ export type MonthSummary = {
     spent: number;
     /** Signed: where the month ends if every plan comes true. */
     projected: number;
+};
+
+/** A user's own label for money. Data, not a fixed list. */
+export type Category = {
+    id: string;
+    name: string;
+    color: string | null;
+};
+
+/** What a month spent in one category (null: uncategorised), per currency. */
+export type CategorySpending = {
+    currency: string;
+    category_id: string | null;
+    name: string | null;
+    color: string | null;
+    spent: number;
 };

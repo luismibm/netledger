@@ -14,7 +14,7 @@ use Illuminate\Support\Carbon;
 /**
  * @property Carbon|null $due_on
  */
-#[Fillable(['user_id', 'account_id', 'recurrence_id', 'due_on', 'transfer_id', 'amount', 'date', 'description'])]
+#[Fillable(['user_id', 'account_id', 'category_id', 'recurrence_id', 'due_on', 'transfer_id', 'amount', 'date', 'description'])]
 class Transaction extends Model
 {
     /** @use HasFactory<TransactionFactory> */
@@ -34,6 +34,12 @@ class Transaction extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Category, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 
     /** @return BelongsTo<Account, $this> */

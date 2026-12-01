@@ -1,4 +1,5 @@
 import { Form } from '@inertiajs/react';
+import { CategoryField } from '@/components/category-field';
 import { useState } from 'react';
 import type { ReactNode } from 'react';
 import TransactionController from '@/actions/App/Http/Controllers/TransactionController';
@@ -24,12 +25,13 @@ import {
 } from '@/components/ui/select';
 import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { today } from '@/lib/format';
-import type { AccountOption, Transaction } from '@/types';
+import type { AccountOption, Transaction, Category } from '@/types';
 
 type Kind = 'expense' | 'income' | 'transfer';
 
 type Props = {
     children: ReactNode;
+    categories?: Category[];
 } & (
     | {
           accounts: AccountOption[];
@@ -47,6 +49,7 @@ export default function TransactionDialog({
     accounts,
     defaultAccountId,
     transaction,
+    categories = [],
     children,
 }: Props) {
     const initialKind: Kind = transaction?.transfer_id
@@ -275,6 +278,14 @@ export default function TransactionDialog({
                                 />
                                 <InputError message={errors.description} />
                             </div>
+
+                            {kind !== 'transfer' && (
+                                <CategoryField
+                                    categories={categories}
+                                    defaultValue={transaction?.category?.name}
+                                    error={errors.category}
+                                />
+                            )}
 
                             <DialogFooter className="gap-2">
                                 <DialogClose asChild>

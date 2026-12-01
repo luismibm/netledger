@@ -51,7 +51,7 @@ final class MonthPlan
             ->values();
 
         $transactions = $user->transactions()
-            ->with('account:id,name,currency')
+            ->with(['account:id,name,currency', 'category:id,name,color'])
             ->whereBetween('date', [$from->toDateString(), $to->toDateString()])
             ->latest('date')
             ->latest()
@@ -100,5 +100,31 @@ final class MonthPlan
                 'projected' => $incomeExpected - $spent - $commitmentsPending,
             ];
         })->all());
+    }
+
+    /**
+     * Spending per currency and category, largest first: the month's "where did it go".
+     * Transfers are not spending; uncategorised spending has no category id.
+     *
+     * @return list<array{currency: string, category_id: string|null, name: string|null, color: string|null, spent: int}>
+     */
+    public function spendingByCategory(): array
+    {
+        return array_values($this->transactions
+            ->filter(fn (Transaction $t) => $t->amount < 0 && ! $t->isTransfer())
+            ->groupBy(fn (Transaction $t) => $t->account->currency.'|'.$t->category_id)
+            ->map(function (Collection $group) {
+                $first = $group->first();
+
+                return [
+                    'currency' => $first->account->currency,
+                    'category_id' => $first->category_id,
+                    'name' => $first->category?->name,
+                    'color' => $first->category?->color,
+                    'spent' => (int) -$group->sum('amount'),
+                ];
+            })
+            ->sortByDesc('spent')
+            ->all());
     }
 }

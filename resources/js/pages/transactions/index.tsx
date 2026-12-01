@@ -13,6 +13,7 @@ import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
 import { Amount } from '@/components/ledger/amount';
 import { DoubleRule } from '@/components/ledger/double-rule';
 import TransactionDialog from '@/components/transaction-dialog';
+import { CategoryBreakdown } from '@/components/transactions/category-breakdown';
 import { MonthStrip } from '@/components/transactions/month-strip';
 import { PlanPanel } from '@/components/transactions/plan-panel';
 import { Button } from '@/components/ui/button';
@@ -21,6 +22,8 @@ import { cn } from '@/lib/utils';
 import { index as accountsIndex } from '@/routes/accounts';
 import { index } from '@/routes/transactions';
 import type {
+    Category,
+    CategorySpending,
     AccountOption,
     MonthSummary,
     Occurrence,
@@ -34,6 +37,8 @@ export default function Transactions({
     transactions,
     occurrences,
     summary,
+    spending,
+    categories,
     recurrences,
     accounts,
     defaultAccountId,
@@ -42,6 +47,8 @@ export default function Transactions({
     transactions: Transaction[];
     occurrences: Occurrence[];
     summary: MonthSummary[];
+    spending: CategorySpending[];
+    categories: Category[];
     recurrences: Recurrence[];
     accounts: AccountOption[];
     defaultAccountId: string | null;
@@ -99,6 +106,7 @@ export default function Transactions({
 
                     {accounts.length > 0 && (
                         <TransactionDialog
+                            categories={categories}
                             accounts={accounts}
                             defaultAccountId={defaultAccountId}
                         >
@@ -222,6 +230,15 @@ export default function Transactions({
                                                         {
                                                             transaction.description
                                                         }
+                                                        {transaction.category && (
+                                                            <span className="ml-2 text-xs text-muted-foreground">
+                                                                {
+                                                                    transaction
+                                                                        .category
+                                                                        .name
+                                                                }
+                                                            </span>
+                                                        )}
                                                     </td>
                                                     <td
                                                         className={cn(
@@ -323,12 +340,22 @@ export default function Transactions({
                                 )}
                             </section>
 
-                            <PlanPanel
-                                occurrences={occurrences}
-                                recurrences={recurrences}
-                                accounts={accounts}
-                                defaultAccountId={defaultAccountId}
-                            />
+                            <div className="flex flex-col gap-3">
+                                <PlanPanel
+                                    categories={categories}
+                                    occurrences={occurrences}
+                                    recurrences={recurrences}
+                                    accounts={accounts}
+                                    defaultAccountId={defaultAccountId}
+                                />
+                                {summary.map((s) => (
+                                    <CategoryBreakdown
+                                        key={s.currency}
+                                        spending={spending}
+                                        summary={s}
+                                    />
+                                ))}
+                            </div>
                         </div>
                     </>
                 )}

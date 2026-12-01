@@ -23,7 +23,7 @@ use Illuminate\Database\Eloquent\Relations\HasMany;
  * @property CarbonImmutable|null $ends_on
  * @property list<string>|null $skipped Due dates (Y-m-d) set aside, not to be paid.
  */
-#[Fillable(['user_id', 'account_id', 'to_account_id', 'kind', 'description', 'amount', 'cadence', 'starts_on', 'ends_on', 'skipped'])]
+#[Fillable(['user_id', 'account_id', 'category_id', 'to_account_id', 'kind', 'description', 'amount', 'cadence', 'starts_on', 'ends_on', 'skipped'])]
 class Recurrence extends Model
 {
     /** @use HasFactory<RecurrenceFactory> */
@@ -91,6 +91,12 @@ class Recurrence extends Model
     public function user(): BelongsTo
     {
         return $this->belongsTo(User::class);
+    }
+
+    /** @return BelongsTo<Category, $this> */
+    public function category(): BelongsTo
+    {
+        return $this->belongsTo(Category::class);
     }
 
     /** @return BelongsTo<Account, $this> */

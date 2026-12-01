@@ -12,6 +12,7 @@ import { formatAmount, formatShortDate } from '@/lib/format';
 import { cn } from '@/lib/utils';
 import type {
     AccountOption,
+    Category,
     Occurrence,
     Recurrence,
     RecurrenceKind,
@@ -40,11 +41,13 @@ const STATUS: Record<Occurrence['status'], { dot: string; label: string }> = {
  * it into a transaction, then the recurring items themselves.
  */
 export function PlanPanel({
+    categories,
     occurrences,
     recurrences,
     accounts,
     defaultAccountId,
 }: {
+    categories: Category[];
     occurrences: Occurrence[];
     recurrences: Recurrence[];
     accounts: AccountOption[];
@@ -88,6 +91,7 @@ export function PlanPanel({
                 <header className="flex h-[38px] items-center justify-between px-2.5">
                     <h2 className="text-[13px] font-semibold">Recurring</h2>
                     <RecurrenceDialog
+                        categories={categories}
                         accounts={accounts}
                         defaultAccountId={defaultAccountId}
                     >
@@ -109,6 +113,7 @@ export function PlanPanel({
                     ] as RecurrenceKind[]
                 ).map((kind) => (
                     <RecurrenceGroup
+                        categories={categories}
                         key={kind}
                         kind={kind}
                         recurrences={recurrences.filter((r) => r.kind === kind)}
@@ -256,10 +261,12 @@ function IconAction({
 }
 
 function RecurrenceGroup({
+    categories,
     kind,
     recurrences,
     accounts,
 }: {
+    categories: Category[];
     kind: RecurrenceKind;
     recurrences: Recurrence[];
     accounts: AccountOption[];
@@ -286,6 +293,7 @@ function RecurrenceGroup({
                         className="group flex h-8 items-center gap-2 border-t border-grid px-2.5 first:border-t-0"
                     >
                         <RecurrenceDialog
+                            categories={categories}
                             recurrence={recurrence}
                             accounts={accounts}
                         >

@@ -5,8 +5,10 @@ namespace App\Http\Controllers;
 use App\Ledger\MonthPlan;
 use App\Ledger\Occurrence;
 use App\Ledger\Transfer;
+use App\Models\Category;
 use App\Models\Recurrence;
 use App\Models\Transaction;
+use App\Models\User;
 use App\Support\Money;
 use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
@@ -36,8 +38,10 @@ class TransactionController extends Controller
             'transactions' => $plan->transactions,
             'occurrences' => $plan->occurrences->map(fn (Occurrence $occurrence) => $occurrence->toArray($today))->values(),
             'summary' => $plan->summary(),
+            'spending' => $plan->spendingByCategory(),
+            'categories' => $user->categories()->orderBy('name')->get(['id', 'name', 'color']),
             'recurrences' => $user->recurrences()
-                ->with(['account:id,name,currency', 'toAccount:id,name,currency'])
+                ->with(['account:id,name,currency', 'toAccount:id,name,currency', 'category:id,name,color'])
                 ->orderBy('kind')
                 ->orderByDesc('amount')
                 ->get()
@@ -49,6 +53,7 @@ class TransactionController extends Controller
                     'ends_on' => $recurrence->ends_on?->toDateString(),
                     'account' => $recurrence->account->only(['id', 'name', 'currency']),
                     'to_account_id' => $recurrence->to_account_id,
+                    'category' => $recurrence->category?->only(['id', 'name', 'color']),
                     'to_account' => $recurrence->toAccount?->only(['id', 'name', 'currency']),
                     'per_month' => (int) round($recurrence->amount * $recurrence->cadence->perMonth()),
                 ]),
@@ -87,7 +92,7 @@ class TransactionController extends Controller
             Transaction::create([
                 'user_id' => $user->id,
                 'account_id' => $validated['account_id'],
-                ...$this->attributes($validated),
+                ...$this->attributes($validated, $user),
             ]);
         }
 
@@ -115,7 +120,7 @@ class TransactionController extends Controller
                 'description' => $validated['description'],
             ]));
         } else {
-            $transaction->update($this->attributes($validated));
+            $transaction->update($this->attributes($validated, $request->user()));
         }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Transaction updated.')]);
@@ -147,6 +152,7 @@ class TransactionController extends Controller
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:9999999999'],
             'date' => ['required', 'date'],
             'description' => ['required', 'string', 'max:255'],
+            'category' => ['nullable', 'string', 'max:64'],
         ];
     }
 
@@ -156,7 +162,7 @@ class TransactionController extends Controller
      * @param  array<string, mixed>  $validated
      * @return array<string, mixed>
      */
-    private function attributes(array $validated): array
+    private function attributes(array $validated, User $user): array
     {
         $cents = Money::cents($validated['amount']);
 
@@ -164,6 +170,8 @@ class TransactionController extends Controller
             'amount' => $validated['kind'] === 'expense' ? -$cents : $cents,
             'date' => $validated['date'],
             'description' => $validated['description'],
+            // Typing a category that does not exist yet creates it.
+            'category_id' => Category::named($user, $validated['category'] ?? null)?->id,
         ];
     }
 }

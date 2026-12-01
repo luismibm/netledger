@@ -2,6 +2,7 @@
 
 use App\Http\Controllers\AccountController;
 use App\Http\Controllers\BankController;
+use App\Http\Controllers\CategoryController;
 use App\Http\Controllers\DashboardController;
 use App\Http\Controllers\InvestmentController;
 use App\Http\Controllers\PositionController;
@@ -15,6 +16,7 @@ Route::middleware(['auth', 'verified'])->group(function () {
     Route::get('dashboard', DashboardController::class)->name('dashboard');
 
     Route::resource('transactions', TransactionController::class)->only(['index', 'store', 'update', 'destroy']);
+    Route::resource('categories', CategoryController::class)->only(['update', 'destroy']);
     Route::resource('recurrences', RecurrenceController::class)->only(['store', 'update', 'destroy']);
     Route::post('recurrences/{recurrence}/confirm', [RecurrenceController::class, 'confirm'])->name('recurrences.confirm');
     Route::post('recurrences/{recurrence}/skip', [RecurrenceController::class, 'skip'])->name('recurrences.skip');
