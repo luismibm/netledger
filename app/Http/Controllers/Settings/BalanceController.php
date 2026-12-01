@@ -3,6 +3,7 @@
 namespace App\Http\Controllers\Settings;
 
 use App\Http\Controllers\Controller;
+use App\Support\Money;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Inertia\Inertia;
@@ -36,7 +37,7 @@ class BalanceController extends Controller
         foreach ($request->user()->accounts as $account) {
             if (array_key_exists($account->id, $validated['balances'])) {
                 $account->update([
-                    'opening_balance' => (int) round((float) $validated['balances'][$account->id] * 100),
+                    'opening_balance' => Money::cents($validated['balances'][$account->id]),
                 ]);
             }
         }
