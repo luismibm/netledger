@@ -21,6 +21,7 @@ const GROUP_LABELS: Record<RecurrenceKind, string> = {
     income: 'Income',
     subscription: 'Subscriptions',
     bill: 'Bills',
+    transfer: 'Transfers',
 };
 
 const STATUS: Record<Occurrence['status'], { dot: string; label: string }> = {
@@ -99,18 +100,21 @@ export function PlanPanel({
                         </button>
                     </RecurrenceDialog>
                 </header>
-                {(['income', 'subscription', 'bill'] as RecurrenceKind[]).map(
-                    (kind) => (
-                        <RecurrenceGroup
-                            key={kind}
-                            kind={kind}
-                            recurrences={recurrences.filter(
-                                (r) => r.kind === kind,
-                            )}
-                            accounts={accounts}
-                        />
-                    ),
-                )}
+                {(
+                    [
+                        'income',
+                        'subscription',
+                        'bill',
+                        'transfer',
+                    ] as RecurrenceKind[]
+                ).map((kind) => (
+                    <RecurrenceGroup
+                        key={kind}
+                        kind={kind}
+                        recurrences={recurrences.filter((r) => r.kind === kind)}
+                        accounts={accounts}
+                    />
+                ))}
                 {recurrences.length === 0 && (
                     <p className="px-2.5 pb-3 text-[13px] text-muted-foreground">
                         Add your salary and subscriptions to see each month
@@ -303,6 +307,7 @@ function RecurrenceGroup({
                                     ? recurrence.amount
                                     : -recurrence.amount
                             }
+                            kind={kind === 'transfer' ? 'transfer' : 'movement'}
                             className="text-xs"
                         />
                         <ConfirmDeleteDialog

@@ -26,7 +26,7 @@ import { ToggleGroup, ToggleGroupItem } from '@/components/ui/toggle-group';
 import { today } from '@/lib/format';
 import type { AccountOption, Transaction } from '@/types';
 
-type Kind = 'expense' | 'income';
+type Kind = 'expense' | 'income' | 'transfer';
 
 type Props = {
     children: ReactNode;
@@ -49,8 +49,11 @@ export default function TransactionDialog({
     transaction,
     children,
 }: Props) {
-    const initialKind: Kind =
-        transaction && transaction.amount > 0 ? 'income' : 'expense';
+    const initialKind: Kind = transaction?.transfer_id
+        ? 'transfer'
+        : transaction && transaction.amount > 0
+          ? 'income'
+          : 'expense';
 
     const [open, setOpen] = useState(false);
     const [kind, setKind] = useState<Kind>(initialKind);
@@ -102,14 +105,30 @@ export default function TransactionDialog({
                                     <ToggleGroupItem
                                         value="expense"
                                         className="flex-1"
+                                        disabled={Boolean(
+                                            transaction?.transfer_id,
+                                        )}
                                     >
                                         Expense
                                     </ToggleGroupItem>
                                     <ToggleGroupItem
                                         value="income"
                                         className="flex-1"
+                                        disabled={Boolean(
+                                            transaction?.transfer_id,
+                                        )}
                                     >
                                         Income
+                                    </ToggleGroupItem>
+                                    <ToggleGroupItem
+                                        value="transfer"
+                                        className="flex-1"
+                                        disabled={Boolean(
+                                            transaction &&
+                                            !transaction.transfer_id,
+                                        )}
+                                    >
+                                        Transfer
                                     </ToggleGroupItem>
                                 </ToggleGroup>
                                 <InputError message={errors.kind} />
@@ -162,6 +181,42 @@ export default function TransactionDialog({
                                 )}
                                 <InputError message={errors.account_id} />
                             </div>
+
+                            {kind === 'transfer' && !transaction && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="transaction-to-account">
+                                        To account
+                                    </Label>
+                                    <Select name="to_account_id" required>
+                                        <SelectTrigger
+                                            id="transaction-to-account"
+                                            className="w-full"
+                                        >
+                                            <SelectValue placeholder="Where the money goes" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {accounts.map((account) => (
+                                                <SelectItem
+                                                    key={account.id}
+                                                    value={account.id}
+                                                >
+                                                    {account.name} ·{' '}
+                                                    {account.bank.name} (
+                                                    {account.currency})
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError
+                                        message={errors.to_account_id}
+                                    />
+                                    <p className="text-xs text-muted-foreground">
+                                        Moves money between your own accounts:
+                                        both balances change, the month's totals
+                                        do not.
+                                    </p>
+                                </div>
+                            )}
 
                             <div className="grid grid-cols-2 gap-4">
                                 <div className="grid gap-2">

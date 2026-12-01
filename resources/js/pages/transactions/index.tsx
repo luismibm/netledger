@@ -1,5 +1,6 @@
 import { Head, Link } from '@inertiajs/react';
 import {
+    ArrowLeftRight,
     ChevronLeft,
     ChevronRight,
     Pencil,
@@ -206,6 +207,12 @@ export default function Transactions({
                                                             'truncate',
                                                         )}
                                                     >
+                                                        {transaction.transfer_id && (
+                                                            <ArrowLeftRight
+                                                                className="mr-1.5 inline size-3 align-[-1px] text-muted-foreground"
+                                                                aria-label="Transfer between your accounts"
+                                                            />
+                                                        )}
                                                         {transaction.recurrence_id && (
                                                             <Repeat
                                                                 className="mr-1.5 inline size-3 align-[-1px] text-muted-foreground"
@@ -236,6 +243,11 @@ export default function Transactions({
                                                         <Amount
                                                             cents={
                                                                 transaction.amount
+                                                            }
+                                                            kind={
+                                                                transaction.transfer_id
+                                                                    ? 'transfer'
+                                                                    : 'movement'
                                                             }
                                                         />
                                                     </td>

@@ -122,7 +122,14 @@ export function LedgerTable({
                                 <td
                                     className={cn(td, 'text-right font-medium')}
                                 >
-                                    <Amount cents={entry.amount} />
+                                    <Amount
+                                        cents={entry.amount}
+                                        kind={
+                                            entry.transfer_id
+                                                ? 'transfer'
+                                                : 'movement'
+                                        }
+                                    />
                                 </td>
                                 <td className={cn(td, 'hidden lg:table-cell')}>
                                     <div

@@ -35,6 +35,7 @@ export const KIND_LABELS: Record<RecurrenceKind, string> = {
     income: 'Income',
     subscription: 'Subscription',
     bill: 'Bill',
+    transfer: 'Transfer',
 };
 
 export const CADENCE_LABELS: Record<Cadence, string> = {
@@ -92,7 +93,7 @@ export default function RecurrenceDialog({
                     {({ processing, errors }) => (
                         <>
                             <input type="hidden" name="kind" value={kind} />
-                            <div className="grid grid-cols-3 gap-1 rounded-md bg-muted p-1">
+                            <div className="grid grid-cols-4 gap-1 rounded-md bg-muted p-1">
                                 {(
                                     Object.keys(KIND_LABELS) as RecurrenceKind[]
                                 ).map((k) => (
@@ -214,6 +215,42 @@ export default function RecurrenceDialog({
                                 </Select>
                                 <InputError message={errors.account_id} />
                             </div>
+
+                            {kind === 'transfer' && (
+                                <div className="grid gap-2">
+                                    <Label htmlFor="recurrence-to-account">
+                                        To account
+                                    </Label>
+                                    <Select
+                                        name="to_account_id"
+                                        defaultValue={
+                                            recurrence?.to_account_id ??
+                                            undefined
+                                        }
+                                    >
+                                        <SelectTrigger
+                                            id="recurrence-to-account"
+                                            className="w-full"
+                                        >
+                                            <SelectValue placeholder="Where the money goes" />
+                                        </SelectTrigger>
+                                        <SelectContent>
+                                            {accounts.map((account) => (
+                                                <SelectItem
+                                                    key={account.id}
+                                                    value={account.id}
+                                                >
+                                                    {account.name} ·{' '}
+                                                    {account.bank.name}
+                                                </SelectItem>
+                                            ))}
+                                        </SelectContent>
+                                    </Select>
+                                    <InputError
+                                        message={errors.to_account_id}
+                                    />
+                                </div>
+                            )}
 
                             <div className="grid grid-cols-2 gap-3">
                                 <div className="grid gap-2">

@@ -43,6 +43,8 @@ class DashboardController extends Controller
         $flows = DB::table('transactions')
             ->join('accounts', 'accounts.id', '=', 'transactions.account_id')
             ->where('transactions.user_id', $user->id)
+            // Transfers between the user's own accounts are neither income nor expenses.
+            ->whereNull('transactions.transfer_id')
             ->whereBetween('transactions.date', [$firstMonth->toDateString(), now()->endOfMonth()->toDateString()])
             ->groupBy('accounts.currency', 'month')
             ->selectRaw("accounts.currency, to_char(transactions.date, 'YYYY-MM') AS month")

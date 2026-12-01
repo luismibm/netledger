@@ -11,6 +11,8 @@ enum RecurrenceKind: string
     case Income = 'income';
     case Subscription = 'subscription';
     case Bill = 'bill';
+    /** Between two of the user's own accounts: moves balances, never totals. */
+    case Transfer = 'transfer';
 
     /** +1 when money comes in, -1 when it goes out. */
     public function sign(): int
@@ -27,5 +29,10 @@ enum RecurrenceKind: string
     public function isIncome(): bool
     {
         return $this === self::Income;
+    }
+
+    public function isTransfer(): bool
+    {
+        return $this === self::Transfer;
     }
 }

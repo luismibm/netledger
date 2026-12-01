@@ -11,18 +11,18 @@ export function Amount({
     className,
 }: {
     cents: number;
-    /** `movement` signs and colours flows; `balance` only flags overdrafts. */
-    kind?: 'movement' | 'balance';
+    /** `movement` signs and colours flows; `balance` only flags overdrafts; `transfer` signs without colour. */
+    kind?: 'movement' | 'balance' | 'transfer';
     className?: string;
 }) {
     const tone =
         kind === 'movement'
             ? cents > 0 && 'text-positive'
-            : cents < 0 && 'text-negative';
+            : kind === 'balance' && cents < 0 && 'text-negative';
 
     return (
         <span className={cn('font-mono tabular-nums', tone, className)}>
-            {formatAmount(cents, { signed: kind === 'movement' })}
+            {formatAmount(cents, { signed: kind !== 'balance' })}
         </span>
     );
 }

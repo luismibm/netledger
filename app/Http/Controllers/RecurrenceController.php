@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Enums\Cadence;
 use App\Enums\RecurrenceKind;
+use App\Ledger\Transfer;
 use App\Models\Recurrence;
 use App\Models\Transaction;
 use App\Support\Money;
@@ -81,15 +82,19 @@ class RecurrenceController extends Controller
 
         $amount = isset($validated['amount']) ? Money::cents($validated['amount']) : $recurrence->amount;
 
-        Transaction::create([
-            'user_id' => $recurrence->user_id,
-            'account_id' => $recurrence->account_id,
-            'recurrence_id' => $recurrence->id,
-            'due_on' => $dueOn->toDateString(),
-            'date' => $validated['date'] ?? $dueOn->toDateString(),
-            'amount' => $recurrence->kind->signed($amount),
-            'description' => $recurrence->description,
-        ]);
+        if ($recurrence->kind->isTransfer() && $recurrence->toAccount !== null) {
+            Transfer::record($recurrence->account, $recurrence->toAccount, $amount, $validated['date'] ?? $dueOn->toDateString(), $recurrence->description, $recurrence, $dueOn->toDateString());
+        } else {
+            Transaction::create([
+                'user_id' => $recurrence->user_id,
+                'account_id' => $recurrence->account_id,
+                'recurrence_id' => $recurrence->id,
+                'due_on' => $dueOn->toDateString(),
+                'date' => $validated['date'] ?? $dueOn->toDateString(),
+                'amount' => $recurrence->kind->signed($amount),
+                'description' => $recurrence->description,
+            ]);
+        }
 
         if ($recurrence->isSkipped($dueOn)) {
             $recurrence->skip($dueOn, false);
@@ -149,6 +154,7 @@ class RecurrenceController extends Controller
     {
         $validated = $request->validate([
             'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', $request->user()->id)],
+            'to_account_id' => ['required_if:kind,transfer', 'nullable', 'different:account_id', Rule::exists('accounts', 'id')->where('user_id', $request->user()->id)],
             'kind' => ['required', Rule::enum(RecurrenceKind::class)],
             'description' => ['required', 'string', 'max:255'],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:9999999999'],
@@ -157,6 +163,10 @@ class RecurrenceController extends Controller
             'ends_on' => ['nullable', 'date_format:Y-m-d', 'after_or_equal:starts_on'],
         ]);
 
-        return [...$validated, 'amount' => Money::cents($validated['amount'])];
+        return [
+            ...$validated,
+            'amount' => Money::cents($validated['amount']),
+            'to_account_id' => $validated['kind'] === RecurrenceKind::Transfer->value ? $validated['to_account_id'] : null,
+        ];
     }
 }

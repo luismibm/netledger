@@ -75,8 +75,9 @@ final class MonthPlan
             ->values();
 
         return array_values($currencies->map(function (string $currency) {
-            $occurrences = $this->occurrences->filter(fn (Occurrence $o) => $o->recurrence->account->currency === $currency);
-            $transactions = $this->transactions->filter(fn (Transaction $t) => $t->account->currency === $currency);
+            // Transfers between the user's own accounts move balances, not the month's totals.
+            $occurrences = $this->occurrences->filter(fn (Occurrence $o) => $o->recurrence->account->currency === $currency && ! $o->recurrence->kind->isTransfer());
+            $transactions = $this->transactions->filter(fn (Transaction $t) => $t->account->currency === $currency && ! $t->isTransfer());
 
             $income = $occurrences->filter(fn (Occurrence $o) => $o->recurrence->kind->isIncome());
             $commitments = $occurrences->reject(fn (Occurrence $o) => $o->recurrence->kind->isIncome());

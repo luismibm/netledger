@@ -4,6 +4,7 @@ namespace App\Http\Controllers;
 
 use App\Ledger\MonthPlan;
 use App\Ledger\Occurrence;
+use App\Ledger\Transfer;
 use App\Models\Recurrence;
 use App\Models\Transaction;
 use App\Support\Money;
@@ -12,6 +13,7 @@ use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
+use Illuminate\Validation\ValidationException;
 use Inertia\Inertia;
 use Inertia\Response;
 
@@ -35,7 +37,7 @@ class TransactionController extends Controller
             'occurrences' => $plan->occurrences->map(fn (Occurrence $occurrence) => $occurrence->toArray($today))->values(),
             'summary' => $plan->summary(),
             'recurrences' => $user->recurrences()
-                ->with('account:id,name,currency')
+                ->with(['account:id,name,currency', 'toAccount:id,name,currency'])
                 ->orderBy('kind')
                 ->orderByDesc('amount')
                 ->get()
@@ -46,6 +48,8 @@ class TransactionController extends Controller
                     'starts_on' => $recurrence->starts_on->toDateString(),
                     'ends_on' => $recurrence->ends_on?->toDateString(),
                     'account' => $recurrence->account->only(['id', 'name', 'currency']),
+                    'to_account_id' => $recurrence->to_account_id,
+                    'to_account' => $recurrence->toAccount?->only(['id', 'name', 'currency']),
                     'per_month' => (int) round($recurrence->amount * $recurrence->cadence->perMonth()),
                 ]),
             'accounts' => $user->accounts()
@@ -57,22 +61,35 @@ class TransactionController extends Controller
     }
 
     /**
-     * Register a transaction on one of the user's accounts.
+     * Register a transaction on one of the user's accounts, or a transfer between two of them.
      */
     public function store(Request $request): RedirectResponse
     {
         $user = $request->user();
+        $owned = Rule::exists('accounts', 'id')->where('user_id', $user->id);
 
         $validated = $request->validate([
-            'account_id' => ['required', Rule::exists('accounts', 'id')->where('user_id', $user->id)],
+            'account_id' => ['required', $owned],
+            'to_account_id' => ['required_if:kind,transfer', 'nullable', 'different:account_id', $owned],
             ...$this->rules(),
         ]);
 
-        Transaction::create([
-            'user_id' => $user->id,
-            'account_id' => $validated['account_id'],
-            ...$this->attributes($validated),
-        ]);
+        if ($validated['kind'] === 'transfer') {
+            $from = $user->accounts()->whereKey($validated['account_id'])->firstOrFail();
+            $to = $user->accounts()->whereKey($validated['to_account_id'])->firstOrFail();
+
+            if ($from->currency !== $to->currency) {
+                throw ValidationException::withMessages(['to_account_id' => __('Both accounts must use the same currency.')]);
+            }
+
+            Transfer::record($from, $to, Money::cents($validated['amount']), $validated['date'], $validated['description']);
+        } else {
+            Transaction::create([
+                'user_id' => $user->id,
+                'account_id' => $validated['account_id'],
+                ...$this->attributes($validated),
+            ]);
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Transaction registered.')]);
 
@@ -80,13 +97,26 @@ class TransactionController extends Controller
     }
 
     /**
-     * Update one of the user's transactions. The account is fixed once registered.
+     * Update one of the user's transactions. The account is fixed once registered; editing
+     * a transfer updates both legs, each keeping its direction.
      */
     public function update(Request $request, Transaction $transaction): RedirectResponse
     {
         Gate::authorize('manage', $transaction);
 
-        $transaction->update($this->attributes($request->validate($this->rules())));
+        $validated = $request->validate($this->rules());
+
+        if ($transaction->isTransfer()) {
+            $cents = Money::cents($validated['amount']);
+
+            $transaction->legs()->get()->each(fn (Transaction $leg) => $leg->update([
+                'amount' => $leg->amount < 0 ? -$cents : $cents,
+                'date' => $validated['date'],
+                'description' => $validated['description'],
+            ]));
+        } else {
+            $transaction->update($this->attributes($validated));
+        }
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Transaction updated.')]);
 
@@ -94,13 +124,13 @@ class TransactionController extends Controller
     }
 
     /**
-     * Delete one of the user's transactions.
+     * Delete one of the user's transactions; a transfer goes with both legs.
      */
     public function destroy(Request $request, Transaction $transaction): RedirectResponse
     {
         Gate::authorize('manage', $transaction);
 
-        $transaction->delete();
+        $transaction->isTransfer() ? $transaction->legs()->delete() : $transaction->delete();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Transaction deleted.')]);
 
@@ -113,7 +143,7 @@ class TransactionController extends Controller
     private function rules(): array
     {
         return [
-            'kind' => ['required', Rule::in(['income', 'expense'])],
+            'kind' => ['required', Rule::in(['income', 'expense', 'transfer'])],
             'amount' => ['required', 'numeric', 'gt:0', 'decimal:0,2', 'max:9999999999'],
             'date' => ['required', 'date'],
             'description' => ['required', 'string', 'max:255'],

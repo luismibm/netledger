@@ -8,12 +8,13 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Database\Eloquent\Relations\HasMany;
 use Illuminate\Support\Carbon;
 
 /**
  * @property Carbon|null $due_on
  */
-#[Fillable(['user_id', 'account_id', 'recurrence_id', 'due_on', 'amount', 'date', 'description'])]
+#[Fillable(['user_id', 'account_id', 'recurrence_id', 'due_on', 'transfer_id', 'amount', 'date', 'description'])]
 class Transaction extends Model
 {
     /** @use HasFactory<TransactionFactory> */
@@ -45,5 +46,21 @@ class Transaction extends Model
     public function recurrence(): BelongsTo
     {
         return $this->belongsTo(Recurrence::class);
+    }
+
+    /** One leg of a transfer between the user's own accounts. */
+    public function isTransfer(): bool
+    {
+        return $this->transfer_id !== null;
+    }
+
+    /**
+     * Both legs of this transfer, this one included.
+     *
+     * @return HasMany<Transaction, $this>
+     */
+    public function legs(): HasMany
+    {
+        return $this->hasMany(Transaction::class, 'transfer_id', 'transfer_id');
     }
 }

@@ -24,6 +24,8 @@ export type Transaction = {
     id: string;
     /** Set when the transaction fulfils a due date of a recurrence. */
     recurrence_id?: string | null;
+    /** Shared by both legs of a transfer between the user's own accounts. */
+    transfer_id?: string | null;
     account: Pick<Account, 'id' | 'name' | 'currency'>;
     amount: number;
     date: string;
@@ -118,7 +120,7 @@ export type LedgerEntry = Transaction & {
     balance_after: number;
 };
 
-export type RecurrenceKind = 'income' | 'subscription' | 'bill';
+export type RecurrenceKind = 'income' | 'subscription' | 'bill' | 'transfer';
 export type Cadence = 'weekly' | 'monthly' | 'quarterly' | 'yearly';
 
 /** The plan: money that moves again and again. */
@@ -126,6 +128,9 @@ export type Recurrence = {
     id: string;
     account_id: string;
     account: Pick<Account, 'id' | 'name' | 'currency'>;
+    /** Destination of a transfer. */
+    to_account_id: string | null;
+    to_account: Pick<Account, 'id' | 'name' | 'currency'> | null;
     kind: RecurrenceKind;
     description: string;
     /** Positive minor units; the kind gives the sign. */
