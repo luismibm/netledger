@@ -45,26 +45,15 @@ export default function Accounts({
                             description="Your accounts and their current balance"
                         />
 
-                        {banks.length > 0 && (
-                            <AccountDialog banks={banks}>
-                                <Button data-test="new-account-button">
-                                    <Plus />
-                                    New account
-                                </Button>
-                            </AccountDialog>
-                        )}
+                        <AccountDialog>
+                            <Button data-test="new-account-button">
+                                <Plus />
+                                New account
+                            </Button>
+                        </AccountDialog>
                     </div>
 
-                    {banks.length === 0 ? (
-                        <div className="rounded-lg border border-dashed p-8 text-center">
-                            <p className="font-medium">No banks available</p>
-                            <p className="mt-1 text-sm text-muted-foreground">
-                                {can.manageBanks
-                                    ? 'Create a bank below before adding accounts.'
-                                    : 'Ask an administrator to add the banks you use.'}
-                            </p>
-                        </div>
-                    ) : accounts.length === 0 ? (
+                    {accounts.length === 0 ? (
                         <div className="rounded-lg border border-dashed p-8 text-center">
                             <p className="font-medium">No accounts yet</p>
                             <p className="mt-1 text-sm text-muted-foreground">
@@ -124,7 +113,6 @@ export default function Accounts({
                                                 <div className="flex justify-end gap-1">
                                                     <AccountDialog
                                                         account={account}
-                                                        banks={banks}
                                                         isDefault={
                                                             account.id ===
                                                             defaultAccountId

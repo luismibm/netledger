@@ -3,8 +3,10 @@
 namespace App\Http\Controllers;
 
 use App\Models\Bank;
+use Illuminate\Http\JsonResponse;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -12,17 +14,39 @@ use Inertia\Inertia;
 class BankController extends Controller
 {
     /**
-     * Create a bank in the shared catalog.
+     * Find banks in the shared catalog as the user types: "san" finds Santander.
+     */
+    public function search(Request $request): JsonResponse
+    {
+        $query = $request->string('q')->trim()->toString();
+
+        return response()->json($query === '' ? [] : Bank::search($query));
+    }
+
+    /**
+     * Add a bank to the shared catalog. Anyone can; a name that already exists, in any
+     * capitalisation, is the existing bank rather than a duplicate.
      */
     public function store(Request $request): RedirectResponse
     {
-        Gate::authorize('manage-banks');
+        $validated = $request->validate([
+            'name' => ['required', 'string', 'max:255'],
+            'country' => ['nullable', 'alpha', 'size:2'],
+            'bic' => ['nullable', 'alphanum', 'min:8', 'max:11', Rule::unique(Bank::class)],
+        ]);
 
-        Bank::create($this->validated($request));
+        $bank = Bank::named($validated['name'], $request->user());
 
-        Inertia::flash('toast', ['type' => 'success', 'message' => __('Bank created.')]);
+        if ($bank->wasRecentlyCreated) {
+            $bank->update(array_filter(Arr::only($validated, ['country', 'bic'])));
+        }
 
-        return to_route('accounts.index');
+        Inertia::flash('toast', [
+            'type' => 'success',
+            'message' => $bank->wasRecentlyCreated ? __('Bank created.') : __(':bank was already in the catalog.', ['bank' => $bank->name]),
+        ]);
+
+        return back();
     }
 
     /**

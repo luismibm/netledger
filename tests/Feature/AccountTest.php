@@ -50,6 +50,37 @@ class AccountTest extends TestCase
         $this->assertTrue($account->bank->is($bank));
     }
 
+    public function test_an_account_can_name_a_bank_that_is_not_in_the_catalog_yet()
+    {
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('accounts.store'), [
+            'name' => 'Cartera de Fondos',
+            'bank_name' => 'Indexa Capital',
+            'currency' => 'EUR',
+        ])->assertRedirect(route('accounts.index'));
+
+        $bank = Bank::sole();
+        $this->assertSame('Indexa Capital', $bank->name);
+        $this->assertSame($user->id, $bank->created_by);
+        $this->assertSame($bank->id, $user->accounts()->sole()->bank_id);
+    }
+
+    public function test_naming_a_bank_that_exists_in_another_case_uses_the_existing_one()
+    {
+        $santander = Bank::factory()->create(['name' => 'Santander']);
+        $user = User::factory()->create();
+
+        $this->actingAs($user)->post(route('accounts.store'), [
+            'name' => 'Cuenta Corriente',
+            'bank_name' => 'SANTANDER',
+            'currency' => 'EUR',
+        ]);
+
+        $this->assertDatabaseCount('banks', 1);
+        $this->assertSame($santander->id, $user->accounts()->sole()->bank_id);
+    }
+
     public function test_an_account_needs_an_existing_bank()
     {
         $this->actingAs(User::factory()->create())

@@ -4,8 +4,10 @@ namespace App\Http\Controllers;
 
 use App\Models\Account;
 use App\Models\Bank;
+use App\Models\User;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Arr;
 use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
@@ -22,10 +24,10 @@ class AccountController extends Controller
             'banks' => Bank::query()->withCount('accounts')->orderBy('name')->get(),
             'accounts' => $request->user()->accounts()
                 ->with('bank:id,name')
-                ->withSum('transactions as transactions_total', 'amount')
+                ->withBalances()
                 ->orderBy('name')
                 ->get()
-                ->each(fn (Account $account) => $account->append('balance')->makeHidden('transactions_total')),
+                ->each(fn (Account $account) => $account->append('balance')->makeHidden(['transactions_total', 'positions_value'])),
             'defaultAccountId' => $request->user()->default_account_id,
             'can' => [
                 'manageBanks' => Gate::allows('manage-banks'),
@@ -40,7 +42,7 @@ class AccountController extends Controller
     {
         $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'bank_id' => ['required', Rule::exists(Bank::class, 'id')],
+            ...$this->bankRules(),
             'currency' => ['required', 'alpha', 'size:3'],
             'iban' => ['nullable', 'alphanum', 'max:34'],
         ]);
@@ -48,7 +50,8 @@ class AccountController extends Controller
         $user = $request->user();
 
         $account = $user->accounts()->create([
-            ...$validated,
+            ...Arr::except($validated, 'bank_name'),
+            'bank_id' => $this->resolveBank($validated, $user),
             'currency' => strtoupper($validated['currency']),
         ]);
 
@@ -68,13 +71,18 @@ class AccountController extends Controller
     {
         $user = $request->user();
 
-        abort_unless($account->user_id === $user->id, 403);
+        Gate::authorize('manage', $account);
 
-        $account->update($request->validate([
+        $validated = $request->validate([
             'name' => ['required', 'string', 'max:255'],
-            'bank_id' => ['required', Rule::exists(Bank::class, 'id')],
+            ...$this->bankRules(),
             'iban' => ['nullable', 'alphanum', 'max:34'],
-        ]));
+        ]);
+
+        $account->update([
+            ...Arr::except($validated, 'bank_name'),
+            'bank_id' => $this->resolveBank($validated, $user),
+        ]);
 
         if ($request->boolean('is_default')) {
             $user->forceFill(['default_account_id' => $account->id])->save();
@@ -92,12 +100,38 @@ class AccountController extends Controller
      */
     public function destroy(Request $request, Account $account): RedirectResponse
     {
-        abort_unless($account->user_id === $request->user()->id, 403);
+        Gate::authorize('manage', $account);
 
         $account->delete();
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Account deleted.')]);
 
         return to_route('accounts.index');
+    }
+
+    /**
+     * An account names a catalog bank by id, or by a name typed in the picker, which
+     * adds it to the shared catalog when nobody has yet.
+     *
+     * @return array<string, list<mixed>>
+     */
+    private function bankRules(): array
+    {
+        return [
+            'bank_id' => ['required_without:bank_name', 'nullable', Rule::exists(Bank::class, 'id')],
+            'bank_name' => ['required_without:bank_id', 'nullable', 'string', 'max:255'],
+        ];
+    }
+
+    /**
+     * @param  array<string, mixed>  $validated
+     */
+    private function resolveBank(array $validated, User $user): string
+    {
+        if (filled($validated['bank_id'] ?? null)) {
+            return (string) $validated['bank_id'];
+        }
+
+        return Bank::named((string) $validated['bank_name'], $user)->id;
     }
 }

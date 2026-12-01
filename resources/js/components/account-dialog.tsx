@@ -23,18 +23,17 @@ import {
     SelectValue,
 } from '@/components/ui/select';
 import { Switch } from '@/components/ui/switch';
-import type { Account, Bank } from '@/types';
+import { BankPicker } from '@/components/bank-picker';
+import type { Account } from '@/types';
 
 const currencies = ['EUR', 'USD', 'GBP'];
 
 export default function AccountDialog({
     account,
-    banks,
     isDefault = false,
     children,
 }: {
     account?: Account;
-    banks: Bank[];
     isDefault?: boolean;
     children: ReactNode;
 }) {
@@ -77,29 +76,13 @@ export default function AccountDialog({
 
                             <div className="grid gap-2">
                                 <Label htmlFor="account-bank">Bank</Label>
-                                <Select
-                                    name="bank_id"
-                                    defaultValue={account?.bank_id}
-                                    required
-                                >
-                                    <SelectTrigger
-                                        id="account-bank"
-                                        className="w-full"
-                                    >
-                                        <SelectValue placeholder="Select a bank" />
-                                    </SelectTrigger>
-                                    <SelectContent>
-                                        {banks.map((bank) => (
-                                            <SelectItem
-                                                key={bank.id}
-                                                value={bank.id}
-                                            >
-                                                {bank.name}
-                                            </SelectItem>
-                                        ))}
-                                    </SelectContent>
-                                </Select>
-                                <InputError message={errors.bank_id} />
+                                <BankPicker
+                                    id="account-bank"
+                                    defaultBank={account?.bank}
+                                />
+                                <InputError
+                                    message={errors.bank_id ?? errors.bank_name}
+                                />
                             </div>
 
                             {!account && (
