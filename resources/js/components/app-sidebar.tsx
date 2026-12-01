@@ -2,6 +2,7 @@ import { Link } from '@inertiajs/react';
 import {
     ArrowLeftRight,
     BookOpen,
+    ChartPie,
     FolderGit2,
     Landmark,
     LayoutGrid,
@@ -21,6 +22,7 @@ import {
 } from '@/components/ui/sidebar';
 import { dashboard } from '@/routes';
 import { index as accounts } from '@/routes/accounts';
+import { index as investments } from '@/routes/investments';
 import { index as transactions } from '@/routes/transactions';
 import type { NavItem } from '@/types';
 
@@ -40,6 +42,11 @@ const mainNavItems: NavItem[] = [
         href: accounts(),
         icon: Landmark,
     },
+    {
+        title: 'Investments',
+        href: investments(),
+        icon: ChartPie,
+    },
 ];
 
 const footerNavItems: NavItem[] = [
@@ -57,7 +64,7 @@ const footerNavItems: NavItem[] = [
 
 export function AppSidebar() {
     return (
-        <Sidebar collapsible="icon" variant="floating">
+        <Sidebar collapsible="icon" variant="sidebar">
             <SidebarHeader>
                 <SidebarMenu>
                     <SidebarMenuItem>

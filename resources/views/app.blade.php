@@ -22,11 +22,11 @@
         {{-- Inline style to set the HTML background color based on our theme in app.css --}}
         <style>
             html {
-                background-color: oklch(1 0 0);
+                background-color: #eff0ec;
             }
 
             html.dark {
-                background-color: oklch(0.145 0 0);
+                background-color: #15191b;
             }
         </style>
 
@@ -41,8 +41,8 @@
         <meta name="apple-mobile-web-app-title" content="netledger">
         <meta name="apple-mobile-web-app-status-bar-style" content="default">
         <meta name="format-detection" content="telephone=no">
-        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#ffffff">
-        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#0a0a0a">
+        <meta name="theme-color" media="(prefers-color-scheme: light)" content="#eff0ec">
+        <meta name="theme-color" media="(prefers-color-scheme: dark)" content="#15191b">
 
         @fonts
 

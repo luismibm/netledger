@@ -7,11 +7,20 @@
 
 @custom-variant dark (&:is(.dark *));
 
+/*
+ * netledger design system — "mineral".
+ * Limestone and slate for almost everything, verdigris once per screen for what
+ * grows (income, the main action) and cuprite only for negative balances.
+ * Design source: Paper file "netledger — Identidad y Design System".
+ */
 @theme {
     --font-sans:
-        'Instrument Sans', ui-sans-serif, system-ui, sans-serif,
+        'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif,
         'Apple Color Emoji', 'Segoe UI Emoji', 'Segoe UI Symbol',
         'Noto Color Emoji';
+    --font-display: 'Bricolage Grotesque', ui-sans-serif, system-ui, sans-serif;
+    --font-mono:
+        'IBM Plex Mono', ui-monospace, SFMono-Regular, Menlo, monospace;
 
     --radius-lg: var(--radius);
     --radius-md: calc(var(--radius) - 2px);
@@ -45,6 +54,14 @@
     --color-input: var(--input);
     --color-ring: var(--ring);
 
+    /* Ledger semantics */
+    --color-positive: var(--positive);
+    --color-negative: var(--negative);
+    --color-negative-soft: var(--negative-soft);
+    --color-patina: var(--patina);
+    --color-grid: var(--grid);
+    --color-copper: var(--copper);
+
     --color-chart-1: var(--chart-1);
     --color-chart-2: var(--chart-2);
     --color-chart-3: var(--chart-3);
@@ -62,74 +79,96 @@
 }
 
 :root {
-    --background: oklch(1 0 0);
-    --foreground: oklch(0.145 0 0);
-    --card: oklch(1 0 0);
-    --card-foreground: oklch(0.145 0 0);
-    --popover: oklch(1 0 0);
-    --popover-foreground: oklch(0.145 0 0);
-    --primary: oklch(0.205 0 0);
-    --primary-foreground: oklch(0.985 0 0);
-    --secondary: oklch(0.97 0 0);
-    --secondary-foreground: oklch(0.205 0 0);
-    --muted: oklch(0.97 0 0);
-    --muted-foreground: oklch(0.556 0 0);
-    --accent: oklch(0.97 0 0);
-    --accent-foreground: oklch(0.205 0 0);
-    --destructive: oklch(0.577 0.245 27.325);
-    --destructive-foreground: oklch(0.577 0.245 27.325);
-    --border: oklch(0.922 0 0);
-    --input: oklch(0.922 0 0);
-    --ring: oklch(0.87 0 0);
-    --chart-1: oklch(0.646 0.222 41.116);
-    --chart-2: oklch(0.6 0.118 184.704);
-    --chart-3: oklch(0.398 0.07 227.392);
-    --chart-4: oklch(0.828 0.189 84.429);
-    --chart-5: oklch(0.769 0.188 70.08);
-    --radius: 0.625rem;
-    --sidebar: oklch(0.985 0 0);
-    --sidebar-foreground: oklch(0.145 0 0);
-    --sidebar-primary: oklch(0.205 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.97 0 0);
-    --sidebar-accent-foreground: oklch(0.205 0 0);
-    --sidebar-border: oklch(0.922 0 0);
-    --sidebar-ring: oklch(0.87 0 0);
+    /* Stone */
+    --background: #eff0ec; /* limestone */
+    --foreground: #1c2326; /* wet slate */
+    --card: #ffffff;
+    --card-foreground: #1c2326;
+    --popover: #ffffff;
+    --popover-foreground: #1c2326;
+    --muted: #e8eae5;
+    --muted-foreground: #5a6468; /* worn slate */
+    --secondary: #e4e7e2;
+    --secondary-foreground: #1c2326;
+    --accent: #e8eae5;
+    --accent-foreground: #1c2326;
+    --border: #d3d7d1; /* stone vein */
+    --input: #d3d7d1;
+    --grid: #e4e7e2;
+
+    /* Mineral */
+    --primary: #2b7a67; /* verdigris */
+    --primary-foreground: #ffffff;
+    --ring: #2b7a67;
+    --positive: #2b7a67;
+    --patina: #d6ebe2;
+    --negative: #b03a2a; /* cuprite */
+    --negative-soft: #f4deda;
+    --destructive: #b03a2a;
+    --destructive-foreground: #b03a2a;
+    --copper: #b87333;
+
+    --chart-1: #2b7a67;
+    --chart-2: #5a6468;
+    --chart-3: #b87333;
+    --chart-4: #9fc9b8;
+    --chart-5: #b03a2a;
+
+    --radius: 0.375rem;
+
+    --sidebar: #e8eae5; /* a shade under limestone: tone, not a line */
+    --sidebar-foreground: #1c2326;
+    --sidebar-primary: #2b7a67;
+    --sidebar-primary-foreground: #ffffff;
+    --sidebar-accent: #ffffff;
+    --sidebar-accent-foreground: #1c2326;
+    --sidebar-border: #e2e5df;
+    --sidebar-ring: #2b7a67;
 }
 
 .dark {
-    --background: oklch(0.145 0 0);
-    --foreground: oklch(0.985 0 0);
-    --card: oklch(0.145 0 0);
-    --card-foreground: oklch(0.985 0 0);
-    --popover: oklch(0.145 0 0);
-    --popover-foreground: oklch(0.985 0 0);
-    --primary: oklch(0.985 0 0);
-    --primary-foreground: oklch(0.205 0 0);
-    --secondary: oklch(0.269 0 0);
-    --secondary-foreground: oklch(0.985 0 0);
-    --muted: oklch(0.269 0 0);
-    --muted-foreground: oklch(0.708 0 0);
-    --accent: oklch(0.269 0 0);
-    --accent-foreground: oklch(0.985 0 0);
-    --destructive: oklch(0.396 0.141 25.723);
-    --destructive-foreground: oklch(0.637 0.237 25.331);
-    --border: oklch(0.269 0 0);
-    --input: oklch(0.269 0 0);
-    --ring: oklch(0.439 0 0);
-    --chart-1: oklch(0.488 0.243 264.376);
-    --chart-2: oklch(0.696 0.17 162.48);
-    --chart-3: oklch(0.769 0.188 70.08);
-    --chart-4: oklch(0.627 0.265 303.9);
-    --chart-5: oklch(0.645 0.246 16.439);
-    --sidebar: oklch(0.205 0 0);
-    --sidebar-foreground: oklch(0.985 0 0);
-    --sidebar-primary: oklch(0.985 0 0);
-    --sidebar-primary-foreground: oklch(0.985 0 0);
-    --sidebar-accent: oklch(0.269 0 0);
-    --sidebar-accent-foreground: oklch(0.985 0 0);
-    --sidebar-border: oklch(0.269 0 0);
-    --sidebar-ring: oklch(0.439 0 0);
+    /* Slate at night: the same stone with the lights off. */
+    --background: #15191b;
+    --foreground: #e6e8e3;
+    --card: #1c2124;
+    --card-foreground: #e6e8e3;
+    --popover: #1c2124;
+    --popover-foreground: #e6e8e3;
+    --muted: #232a2d;
+    --muted-foreground: #98a2a5;
+    --secondary: #232a2d;
+    --secondary-foreground: #e6e8e3;
+    --accent: #232a2d;
+    --accent-foreground: #e6e8e3;
+    --border: #2d3437;
+    --input: #2d3437;
+    --grid: #252b2e;
+
+    --primary: #3f9a83;
+    --primary-foreground: #0f1a17;
+    --ring: #5fbfa5;
+    --positive: #5fbfa5;
+    --patina: #1e3a32;
+    --negative: #e0705e;
+    --negative-soft: #3a201c;
+    --destructive: #e0705e;
+    --destructive-foreground: #e0705e;
+    --copper: #d08c4e;
+
+    --chart-1: #5fbfa5;
+    --chart-2: #98a2a5;
+    --chart-3: #d08c4e;
+    --chart-4: #2f6b5b;
+    --chart-5: #e0705e;
+
+    --sidebar: #111517;
+    --sidebar-foreground: #e6e8e3;
+    --sidebar-primary: #3f9a83;
+    --sidebar-primary-foreground: #0f1a17;
+    --sidebar-accent: #1c2124;
+    --sidebar-accent-foreground: #e6e8e3;
+    --sidebar-border: #1f2528;
+    --sidebar-ring: #5fbfa5;
 }
 
 @layer base {
