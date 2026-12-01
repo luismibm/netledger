@@ -1,12 +1,11 @@
 import { Head } from '@inertiajs/react';
 import { Pencil, Plus, Trash2 } from 'lucide-react';
-import AccountController from '@/actions/App/Http/Controllers/AccountController';
 import BankController from '@/actions/App/Http/Controllers/BankController';
+import { AccountsByBank } from '@/components/accounts/accounts-by-bank';
 import AccountDialog from '@/components/account-dialog';
 import BankDialog from '@/components/bank-dialog';
 import ConfirmDeleteDialog from '@/components/confirm-delete-dialog';
 import Heading from '@/components/heading';
-import { Badge } from '@/components/ui/badge';
 import { Button } from '@/components/ui/button';
 import {
     Table,
@@ -16,8 +15,6 @@ import {
     TableHeader,
     TableRow,
 } from '@/components/ui/table';
-import { formatMoney } from '@/lib/format';
-import { cn } from '@/lib/utils';
 import { index } from '@/routes/accounts';
 import type { Account, Bank } from '@/types';
 
@@ -37,16 +34,18 @@ export default function Accounts({
             <Head title="Accounts" />
 
             <div className="flex flex-1 flex-col gap-10 p-4">
-                <section className="space-y-6">
-                    <div className="flex items-start justify-between gap-4">
-                        <Heading
-                            variant="small"
-                            title="Accounts"
-                            description="Your accounts and their current balance"
-                        />
-
+                <section className="space-y-3">
+                    <div className="flex items-center justify-between gap-4">
+                        <div>
+                            <h1 className="text-[15px] font-semibold">
+                                Accounts
+                            </h1>
+                            <p className="text-[13px] text-muted-foreground">
+                                Grouped by bank, with what each one holds.
+                            </p>
+                        </div>
                         <AccountDialog>
-                            <Button data-test="new-account-button">
+                            <Button size="sm" data-test="new-account-button">
                                 <Plus />
                                 New account
                             </Button>
@@ -54,101 +53,17 @@ export default function Accounts({
                     </div>
 
                     {accounts.length === 0 ? (
-                        <div className="rounded-lg border border-dashed p-8 text-center">
+                        <div className="rounded-md bg-card p-8 text-center">
                             <p className="font-medium">No accounts yet</p>
                             <p className="mt-1 text-sm text-muted-foreground">
                                 Create your first one with the button above.
                             </p>
                         </div>
                     ) : (
-                        <div className="rounded-lg border">
-                            <Table>
-                                <TableHeader>
-                                    <TableRow>
-                                        <TableHead>Name</TableHead>
-                                        <TableHead>Bank</TableHead>
-                                        <TableHead className="hidden md:table-cell">
-                                            IBAN
-                                        </TableHead>
-                                        <TableHead className="text-right">
-                                            Balance
-                                        </TableHead>
-                                        <TableHead className="w-24" />
-                                    </TableRow>
-                                </TableHeader>
-                                <TableBody>
-                                    {accounts.map((account) => (
-                                        <TableRow key={account.id}>
-                                            <TableCell className="font-medium">
-                                                <span className="flex items-center gap-2">
-                                                    {account.name}
-                                                    {account.id ===
-                                                        defaultAccountId && (
-                                                        <Badge variant="secondary">
-                                                            Default
-                                                        </Badge>
-                                                    )}
-                                                </span>
-                                            </TableCell>
-                                            <TableCell className="text-muted-foreground">
-                                                {account.bank.name}
-                                            </TableCell>
-                                            <TableCell className="hidden font-mono text-xs text-muted-foreground md:table-cell">
-                                                {account.iban ?? '—'}
-                                            </TableCell>
-                                            <TableCell
-                                                className={cn(
-                                                    'text-right tabular-nums',
-                                                    (account.balance ?? 0) <
-                                                        0 &&
-                                                        'text-red-600 dark:text-red-400',
-                                                )}
-                                            >
-                                                {formatMoney(
-                                                    account.balance ?? 0,
-                                                    account.currency,
-                                                )}
-                                            </TableCell>
-                                            <TableCell>
-                                                <div className="flex justify-end gap-1">
-                                                    <AccountDialog
-                                                        account={account}
-                                                        isDefault={
-                                                            account.id ===
-                                                            defaultAccountId
-                                                        }
-                                                    >
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            aria-label={`Edit ${account.name}`}
-                                                        >
-                                                            <Pencil />
-                                                        </Button>
-                                                    </AccountDialog>
-
-                                                    <ConfirmDeleteDialog
-                                                        title={`Delete ${account.name}?`}
-                                                        description="All of its transactions will be permanently deleted too. This cannot be undone."
-                                                        action={AccountController.destroy.form(
-                                                            account,
-                                                        )}
-                                                    >
-                                                        <Button
-                                                            variant="ghost"
-                                                            size="icon"
-                                                            aria-label={`Delete ${account.name}`}
-                                                        >
-                                                            <Trash2 />
-                                                        </Button>
-                                                    </ConfirmDeleteDialog>
-                                                </div>
-                                            </TableCell>
-                                        </TableRow>
-                                    ))}
-                                </TableBody>
-                            </Table>
-                        </div>
+                        <AccountsByBank
+                            accounts={accounts}
+                            defaultAccountId={defaultAccountId}
+                        />
                     )}
                 </section>
 
