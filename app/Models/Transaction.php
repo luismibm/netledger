@@ -8,8 +8,12 @@ use Illuminate\Database\Eloquent\Concerns\HasUuids;
 use Illuminate\Database\Eloquent\Factories\HasFactory;
 use Illuminate\Database\Eloquent\Model;
 use Illuminate\Database\Eloquent\Relations\BelongsTo;
+use Illuminate\Support\Carbon;
 
-#[Fillable(['user_id', 'account_id', 'amount', 'date', 'description'])]
+/**
+ * @property Carbon|null $due_on
+ */
+#[Fillable(['user_id', 'account_id', 'recurrence_id', 'due_on', 'amount', 'date', 'description'])]
 class Transaction extends Model
 {
     /** @use HasFactory<TransactionFactory> */
@@ -21,6 +25,7 @@ class Transaction extends Model
         return [
             'amount' => 'integer',
             'date' => 'date:Y-m-d',
+            'due_on' => 'date:Y-m-d',
         ];
     }
 
@@ -34,5 +39,11 @@ class Transaction extends Model
     public function account(): BelongsTo
     {
         return $this->belongsTo(Account::class);
+    }
+
+    /** @return BelongsTo<Recurrence, $this> */
+    public function recurrence(): BelongsTo
+    {
+        return $this->belongsTo(Recurrence::class);
     }
 }

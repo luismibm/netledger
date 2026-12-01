@@ -2,9 +2,15 @@
 
 namespace App\Http\Controllers;
 
+use App\Ledger\MonthPlan;
+use App\Ledger\Occurrence;
+use App\Models\Recurrence;
 use App\Models\Transaction;
+use App\Support\Money;
+use Carbon\CarbonImmutable;
 use Illuminate\Http\RedirectResponse;
 use Illuminate\Http\Request;
+use Illuminate\Support\Facades\Gate;
 use Illuminate\Validation\Rule;
 use Inertia\Inertia;
 use Inertia\Response;
@@ -17,14 +23,31 @@ class TransactionController extends Controller
     public function index(Request $request): Response
     {
         $user = $request->user();
+        $request->validate(['month' => ['nullable', 'date_format:Y-m']]);
+
+        $today = CarbonImmutable::today();
+        $month = $request->filled('month') ? CarbonImmutable::createFromFormat('!Y-m', $request->string('month')->toString()) : $today;
+        $plan = MonthPlan::for($user, $month ?: $today, $today);
 
         return Inertia::render('transactions/index', [
-            'transactions' => $user->transactions()
+            'month' => $plan->month->format('Y-m'),
+            'transactions' => $plan->transactions,
+            'occurrences' => $plan->occurrences->map(fn (Occurrence $occurrence) => $occurrence->toArray($today))->values(),
+            'summary' => $plan->summary(),
+            'recurrences' => $user->recurrences()
                 ->with('account:id,name,currency')
-                ->latest('date')
-                ->latest()
-                ->paginate(25)
-                ->withQueryString(),
+                ->orderBy('kind')
+                ->orderByDesc('amount')
+                ->get()
+                ->map(fn (Recurrence $recurrence) => [
+                    ...$recurrence->only(['id', 'account_id', 'description', 'amount']),
+                    'kind' => $recurrence->kind->value,
+                    'cadence' => $recurrence->cadence->value,
+                    'starts_on' => $recurrence->starts_on->toDateString(),
+                    'ends_on' => $recurrence->ends_on?->toDateString(),
+                    'account' => $recurrence->account->only(['id', 'name', 'currency']),
+                    'per_month' => (int) round($recurrence->amount * $recurrence->cadence->perMonth()),
+                ]),
             'accounts' => $user->accounts()
                 ->with('bank:id,name')
                 ->orderBy('name')
@@ -53,7 +76,7 @@ class TransactionController extends Controller
 
         Inertia::flash('toast', ['type' => 'success', 'message' => __('Transaction registered.')]);
 
-        return to_route('transactions.index');
+        return back();
     }
 
     /**
@@ -61,7 +84,7 @@ class TransactionController extends Controller
      */
     public function update(Request $request, Transaction $transaction): RedirectResponse
     {
-        abort_unless($transaction->user_id === $request->user()->id, 403);
+        Gate::authorize('manage', $transaction);
 
         $transaction->update($this->attributes($request->validate($this->rules())));
 
@@ -75,7 +98,7 @@ class TransactionController extends Controller
      */
     public function destroy(Request $request, Transaction $transaction): RedirectResponse
     {
-        abort_unless($transaction->user_id === $request->user()->id, 403);
+        Gate::authorize('manage', $transaction);
 
         $transaction->delete();
 
@@ -105,7 +128,7 @@ class TransactionController extends Controller
      */
     private function attributes(array $validated): array
     {
-        $cents = (int) round((float) $validated['amount'] * 100);
+        $cents = Money::cents($validated['amount']);
 
         return [
             'amount' => $validated['kind'] === 'expense' ? -$cents : $cents,

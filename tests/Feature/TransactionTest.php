@@ -22,15 +22,16 @@ class TransactionTest extends TestCase
     {
         $user = User::factory()->create();
         $account = Account::factory()->for($user)->create();
-        $mine = Transaction::factory()->for($account)->create();
-        Transaction::factory()->create();
+        $mine = Transaction::factory()->for($account)->create(['date' => '2026-11-10']);
+        Transaction::factory()->create(['date' => '2026-11-10']);
 
         $this->actingAs($user)
-            ->get(route('transactions.index'))
+            ->get(route('transactions.index', ['month' => '2026-11']))
             ->assertInertia(fn (Assert $page) => $page
                 ->component('transactions/index')
-                ->has('transactions.data', 1)
-                ->where('transactions.data.0.id', $mine->id)
+                ->where('month', '2026-11')
+                ->has('transactions', 1)
+                ->where('transactions.0.id', $mine->id)
                 ->has('accounts', 1));
     }
 
@@ -47,7 +48,7 @@ class TransactionTest extends TestCase
                 'date' => '2026-11-02',
                 'description' => 'Groceries',
             ])
-            ->assertRedirect(route('transactions.index'));
+            ->assertRedirect();
 
         $transaction = $account->transactions()->sole();
         $this->assertSame(-1999, $transaction->amount);
